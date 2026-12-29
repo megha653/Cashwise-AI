@@ -1,0 +1,5 @@
+P01 | Cash reserve | Maintain the scenario minimum buffer (default INR 20,000). Withhold marketing if projected cash falls below this buffer.
+P02 | Credit offers | Positive cash flow alone does not establish repayment capacity. All potential offers require human review. Never approve credit automatically.
+P03 | Data protection | Use synthetic or consented data only. Do not send account numbers, names or raw transactions to external models.
+P04 | Forecast uncertainty | Forecasts are estimates, not guarantees. Stress-test income declines and report assumptions.
+P05 | Payment obligations | Reserve salary, GST, rent and vendor payments before discretionary purchases. Dates and amounts are user-provided assumptions, not tax advice.
