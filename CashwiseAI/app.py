@@ -18,6 +18,8 @@ from ui import (
     render_footer
 )
 
+from evaluation_ui import render_extended_evaluation
+
 
 # =========================================
 # APPLICATION CONFIGURATION
@@ -330,14 +332,14 @@ st.caption(
     f"floored at zero. "
     f"After reserving the minimum buffer: "
     f"₹{m['after_buffer']:,.0f}. "
-    "This conservative estimate excludes "
-    "daily operating costs and incoming sales."
+    "This estimate excludes daily operating "
+    "costs and incoming sales."
 )
 
 if m["decision"] == "WITHHOLD":
 
     st.error(
-        "WITHHOLD MARKETING — "
+        "WITHHOLD COMMERCIAL CARD MARKETING — "
         + m["reason"]
     )
 
@@ -407,8 +409,6 @@ with overview:
         )
     )
 
-    # Scheduled payment markers
-
     events = t[t["event"] != ""]
 
     fig.add_scatter(
@@ -432,8 +432,6 @@ with overview:
         )
     )
 
-    # Minimum reserve line
-
     fig.add_hline(
         y=reserve,
         line_dash="dash",
@@ -441,8 +439,6 @@ with overview:
         annotation_text="Minimum cash buffer",
         annotation_font_color="#CBD5E1"
     )
-
-    # Negative cash threshold
 
     fig.add_hline(
         y=0,
@@ -519,49 +515,55 @@ with overview:
 
     with left:
 
-        obligation_chart = go.Figure(
-            data=[
-                go.Pie(
-                    labels=obligations["Category"],
-                    values=obligations["Amount"],
-                    hole=0.65,
-                    marker=dict(
-                        colors=[
-                            "#34D399",
-                            "#60A5FA",
-                            "#F59E0B",
-                            "#A78BFA",
-                            "#F87171"
-                        ]
-                    ),
-                    textinfo="percent"
-                )
-            ]
-        )
+        if obligations["Amount"].sum() > 0:
 
-        obligation_chart.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#111B2D",
-            plot_bgcolor="#111B2D",
-            font_color="#CBD5E1",
-            height=350,
-            margin=dict(
-                l=15,
-                r=15,
-                t=20,
-                b=20
-            ),
-            legend=dict(
-                orientation="h",
-                y=-0.1
+            obligation_chart = go.Figure(
+                data=[
+                    go.Pie(
+                        labels=obligations["Category"],
+                        values=obligations["Amount"],
+                        hole=0.65,
+                        marker=dict(
+                            colors=[
+                                "#34D399",
+                                "#60A5FA",
+                                "#F59E0B",
+                                "#A78BFA",
+                                "#F87171"
+                            ]
+                        ),
+                        textinfo="percent"
+                    )
+                ]
             )
-        )
 
-        st.plotly_chart(
-            obligation_chart,
-            use_container_width=True,
-            theme=None
-        )
+            obligation_chart.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="#111B2D",
+                plot_bgcolor="#111B2D",
+                font_color="#CBD5E1",
+                height=350,
+                margin=dict(
+                    l=15,
+                    r=15,
+                    t=20,
+                    b=20
+                ),
+                legend=dict(
+                    orientation="h",
+                    y=-0.1
+                )
+            )
+
+            st.plotly_chart(
+                obligation_chart,
+                use_container_width=True,
+                theme=None
+            )
+
+        else:
+
+            st.info("No scheduled obligations.")
 
     with right:
 
@@ -1078,10 +1080,10 @@ with evaluation:
     st.divider()
 
     # -------------------------------------
-    # LIVE GENERATIVE AI EVALUATION
+    # BASIC LIVE LLM EVALUATION
     # -------------------------------------
 
-    st.markdown("#### Live LLM evaluation")
+    st.markdown("#### Basic live LLM evaluation")
 
     st.caption(
         "Tests the consistency of generated "
@@ -1089,7 +1091,7 @@ with evaluation:
     )
 
     if st.button(
-        "Run live evaluation questions",
+        "Run basic evaluation questions",
         type="primary"
     ):
 
@@ -1103,78 +1105,113 @@ with evaluation:
 
                 results = evaluate_live(m)
 
-            results_df = pd.DataFrame(results)
+            st.session_state[
+                "basic_eval_results"
+            ] = results
 
-            completed = [
-                r for r in results
-                if r.get("evaluated")
-            ]
-
-            passed = [
-                r for r in completed
-                if r.get("errors") == 0
-                and "blocked" not in
-                str(r.get("status", "")).lower()
-            ]
-
-            a, b, c = st.columns(3)
-
-            a.metric(
-                "Questions tested",
-                len(results)
-            )
-
-            b.metric(
-                "Responses evaluated",
-                len(completed)
-            )
-
-            c.metric(
-                "Validation passed",
-                len(passed)
-            )
-
-            if completed:
-
-                pass_rate = (
-                    len(passed)
-                    / len(completed)
-                ) * 100
-
-                st.metric(
-                    "Structured validation pass rate",
-                    f"{pass_rate:.1f}%"
-                )
-
-                st.progress(
-                    pass_rate / 100
-                )
-
-            else:
-
-                st.warning(
-                    "No live responses evaluated. "
-                    "Check the LLM connection."
-                )
-
-            st.markdown("##### Evaluation details")
-
-            st.dataframe(
-                results_df,
-                use_container_width=True,
-                hide_index=True
-            )
-
-            st.download_button(
-                label="Download evaluation results",
-                data=results_df.to_csv(index=False),
-                file_name="cashwise_ai_evaluation.csv",
-                mime="text/csv"
-            )
+            st.session_state[
+                "basic_eval_scenario"
+            ] = dict(m)
 
         except Exception as error:
 
             st.error(safe_error(error))
+
+    if "basic_eval_results" in st.session_state:
+
+        results = st.session_state[
+            "basic_eval_results"
+        ]
+
+        saved_scenario = st.session_state[
+            "basic_eval_scenario"
+        ]
+
+        st.caption(
+            "Results correspond to the scenario "
+            "used when the evaluation was run."
+        )
+
+        st.write(
+            "Evaluated purchase:",
+            currency(
+                saved_scenario.get(
+                    "purchase_amount",
+                    0
+                )
+            ),
+            "| Decision:",
+            saved_scenario.get("decision")
+        )
+
+        results_df = pd.DataFrame(results)
+
+        completed = [
+            r for r in results
+            if r.get("evaluated")
+        ]
+
+        passed = [
+            r for r in completed
+            if r.get("errors") == 0
+            and "blocked" not in
+            str(r.get("status", "")).lower()
+        ]
+
+        a, b, c = st.columns(3)
+
+        a.metric(
+            "Questions tested",
+            len(results)
+        )
+
+        b.metric(
+            "Responses evaluated",
+            len(completed)
+        )
+
+        c.metric(
+            "Validation passed",
+            len(passed)
+        )
+
+        if completed:
+
+            pass_rate = (
+                len(passed)
+                / len(completed)
+            ) * 100
+
+            st.metric(
+                "Structured validation pass rate",
+                f"{pass_rate:.1f}%"
+            )
+
+            st.progress(
+                pass_rate / 100
+            )
+
+        else:
+
+            st.warning(
+                "No live responses evaluated. "
+                "Check the LLM connection."
+            )
+
+        st.markdown("##### Evaluation details")
+
+        st.dataframe(
+            results_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            label="Download basic evaluation results",
+            data=results_df.to_csv(index=False),
+            file_name="cashwise_ai_evaluation.csv",
+            mime="text/csv"
+        )
 
     st.caption(
         "Structured claim validation does not "
@@ -1182,6 +1219,12 @@ with evaluation:
         "generated prose, overall LLM accuracy "
         "or real-world financial suitability."
     )
+
+    # =====================================
+    # EXTENDED GENAI EVALUATION
+    # =====================================
+
+    render_extended_evaluation(m)
 
 
 # =========================================
