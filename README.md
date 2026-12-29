@@ -1,450 +1,236 @@
 
+# CASHWISE AI
 
-\# CASHWISE AI
+### Intelligent Cash-Flow Forecasting & Responsible Financial Marketing
 
-
-
-\### Intelligent Cash-Flow Forecasting \& Responsible Financial Marketing
-
-
-
-Cashwise AI is a Generative AI-powered financial
-
-decision-support prototype designed to help small
-
-businesses anticipate cash shortages, manage upcoming
-
-financial obligations, and evaluate the suitability
-
-of commercial card marketing offers.
-
-
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)
+![GenAI](https://img.shields.io/badge/Generative_AI-GPT--OSS-purple)
+![Machine Learning](https://img.shields.io/badge/Machine_Learning-Random_Forest-green)
+![Status](https://img.shields.io/badge/Status-Working_Prototype-brightgreen)
 
 > A financial AI system that understands when not to sell.
 
+## Overview
 
+Cashwise AI is a financial decision-support prototype that combines machine learning, Generative AI and responsible marketing to help small businesses anticipate cash shortages, manage financial obligations and evaluate commercial card marketing opportunities.
 
-\## Problem Statement
+## Problem Statement
 
+A positive bank balance does not necessarily indicate financial stability. Small businesses must account for upcoming salaries, vendor payments, rent, taxes and operating expenses before making financial decisions.
 
+Cashwise AI addresses this problem by combining predictive analytics with evidence-grounded AI explanations and risk-aware marketing decisions.
 
-A positive bank balance does not necessarily indicate
+## Key Features
 
-financial stability. Small businesses must account for
+- **Cash-Flow Forecasting:** Predicts 30-day cash flow using Random Forest.
+- **Financial Planning:** Tracks salaries, GST, rent and vendor payments.
+- **Safe-to-Spend Analysis:** Calculates uncommitted cash after scheduled obligations.
+- **Stress Testing:** Simulates declining sales and financial uncertainty.
+- **Purchase Simulation:** Evaluates the impact of planned business purchases.
+- **Responsible Marketing:** Withholds commercial card offers when financial risk is detected.
+- **AI Copilot:** Generates financial explanations using GPT-OSS-120B.
+- **RAG Pipeline:** Retrieves relevant financial policies to support AI responses.
+- **Agentic Workflow:** Coordinates retrieval, generation and validation using LangGraph.
+- **GenAI Evaluation:** Checks structured financial claims against calculated facts.
+- **Interactive Dashboard:** Visualizes financial forecasts, risks and supporting evidence.
 
-upcoming salaries, vendor payments, rent, taxes and
-
-operating expenses before making spending decisions.
-
-
-
-Cashwise AI combines predictive analytics and Generative
-
-AI to identify potential financial stress and support
-
-responsible customer targeting.
-
-
-
-\## Key Features
-
-
-
-\- 30-day cash-flow forecasting using Random Forest.
-
-\- Salary, GST, rent and vendor payment tracking.
-
-\- Conservative safe-to-spend balance calculation.
-
-\- Cash buffer monitoring and financial stress testing.
-
-\- Interactive planned-purchase simulation.
-
-\- Risk-aware commercial card marketing screening.
-
-\- LLM-powered financial explanations.
-
-\- Retrieval-Augmented Generation (RAG).
-
-\- Policy-grounded responses with supporting evidence.
-
-\- Structured financial claim validation.
-
-\- Human oversight for potential credit offers.
-
-\- Forecast benchmarking and live LLM evaluation.
-
-
-
-\## System Architecture
-
-
+## System Architecture
 
 ```mermaid
-
 flowchart TD
-
-&#x20;   A\[Synthetic Business Transactions] --> B\[SQLite Database]
-
-&#x20;   B --> C\[Data Processing]
-
-&#x20;   C --> D\[Random Forest Forecasting]
-
-&#x20;   D --> E\[Cash Flow and Stress Testing]
-
-&#x20;   E --> F\[Responsible Marketing Engine]
-
-&#x20;   F --> G\[LangGraph AI Workflow]
-
-&#x20;   H\[Financial Policy Knowledge Base] --> I\[Semantic Retrieval]
-
-&#x20;   I --> G
-
-&#x20;   G --> J\[GPT-OSS-120B via Groq]
-
-&#x20;   J --> K\[Structured Claim Validation]
-
-&#x20;   K --> L\[Streamlit Dashboard]
-
+    A[Synthetic Business Transactions] --> B[SQLite Database]
+    B --> C[Data Processing]
+    C --> D[Random Forest Forecasting]
+    D --> E[Cash Flow and Stress Testing]
+    E --> F[Responsible Marketing Engine]
+    F --> G[LangGraph Workflow]
+    H[Financial Policy Knowledge Base] --> I[Policy Retrieval]
+    I --> G
+    G --> J[GPT-OSS-120B via Groq]
+    J --> K[Structured Claim Validation]
+    K --> L[Streamlit Dashboard]
 ```
 
-
-
-\## Technology Stack
-
-
+## Technology Stack
 
 | Category | Technologies |
-
 |---|---|
-
 | Programming | Python, SQL |
-
 | Machine Learning | Scikit-learn, Random Forest |
-
 | Data Analysis | Pandas, NumPy |
-
 | Generative AI | GPT-OSS-120B, Groq API |
-
-| Agentic Workflow | LangGraph |
-
-| Retrieval | Sentence Transformers, RAG |
-
+| Agentic AI | LangGraph |
+| Knowledge Retrieval | RAG, Sentence Transformers |
 | Database | SQLite |
-
-| Visualization | Plotly, Streamlit |
-
+| Visualization | Streamlit, Plotly |
 | Evaluation | MAE, Structured Claim Validation |
+| Version Control | Git, GitHub |
 
-| Development | Git, GitHub, VS Code |
+## Responsible AI Framework
 
+Cashwise AI separates deterministic financial calculations from LLM-generated explanations.
 
+The forecasting engine determines the marketing decision, while the LLM explains the results using calculated financial facts and retrieved policies.
 
-\## Responsible AI
-
-
-
-Cashwise separates deterministic financial calculations
-
-from LLM-generated explanations.
-
-
-
-The forecasting engine determines financial risk and
-
-marketing status. The LLM explains the results using
-
-retrieved prototype policies.
-
-
+| Decision | Description |
+|---|---|
+| HUMAN REVIEW | Projected cash retains the required buffer, but repayment capacity requires further assessment. |
+| WITHHOLD | Potential cash shortage or minimum buffer violation detected. |
+| INSUFFICIENT DATA | Historical information is inadequate for reliable assessment. |
 
 The application does not automatically approve credit.
 
+## Example Business Scenario
 
-
-Marketing decisions include:
-
-
-
-\- HUMAN REVIEW: Forecast retains the required cash buffer.
-
-\- WITHHOLD: Potential cash shortage or buffer violation.
-
-\- INSUFFICIENT DATA: Historical information is inadequate.
-
-
-
-\## Example Scenario
-
-
-
-| Financial Parameter | Amount |
-
+| Financial Parameter | Amount (INR) |
 |---|---:|
+| Opening Cash | 200,000 |
+| Employee Salaries | 70,000 |
+| GST Reserve | 25,000 |
+| Vendor Payments | 45,000 |
+| Rent | 20,000 |
+| Planned Purchase | 180,000 |
+| Minimum Cash Buffer | 20,000 |
+| Lowest Projected Cash | -38,359.67 |
+| Stress-Case Minimum | -74,648.29 |
 
-| Opening Cash | INR 200,000 |
+**Marketing Decision: WITHHOLD**
 
-| Salary | INR 70,000 |
+The projected cash balance falls below the minimum reserve, indicating potential financial stress.
 
-| GST | INR 25,000 |
+## Model Evaluation
 
-| Vendor Payments | INR 45,000 |
+### Forecasting Performance
 
-| Rent | INR 20,000 |
+Random Forest forecasts are compared against a historical mean baseline using a chronological 30-day holdout dataset.
 
-| Planned Purchase | INR 180,000 |
+Mean Absolute Error (MAE) is used to evaluate forecasting performance. Lower MAE indicates better predictive accuracy.
 
-| Minimum Cash Buffer | INR 20,000 |
+### Generative AI Evaluation
 
-| Lowest Projected Cash | INR -38,359.67 |
-
-| Stress-Case Minimum | INR -74,648.29 |
-
-
-
-\*\*Marketing Decision: WITHHOLD\*\*
-
-
-
-The projected cash balance breaches the minimum reserve,
-
-indicating potential financial stress.
-
-
-
-\## Evaluation
-
-
-
-\### Forecast Evaluation
-
-
-
-Random Forest forecasts are compared against a historical
-
-mean baseline using a chronological holdout dataset.
-
-
-
-Mean Absolute Error (MAE) is used to measure performance.
-
-
-
-\### Generative AI Evaluation
-
-
-
-Initial live evaluation:
-
-
+Initial live evaluation results:
 
 | Metric | Result |
-
 |---|---:|
-
 | Questions Tested | 3 |
-
+| Responses Evaluated | 3 |
 | Structured Validation Passed | 3 |
-
 | Detected Structured Errors | 0 |
-
 | Structured Validation Pass Rate | 100% |
 
+Additional manual testing demonstrated:
 
+- False-premise correction.
+- Financial risk explanation.
+- Policy-grounded responses.
+- Refusal of an instruction requesting automatic credit approval.
+- Scenario-specific purchase analysis.
 
-Additional manual tests demonstrated false-premise
+These preliminary results measure structured validation on a limited test set, not overall LLM accuracy.
 
-correction and resistance to an instruction requesting
+## Installation
 
-automatic credit approval.
-
-
-
-These are preliminary prototype results, not evidence
-
-of overall LLM accuracy or production-level security.
-
-
-
-\## Installation
-
-
-
-Clone the repository:
-
-
+### 1. Clone the Repository
 
 ```bash
-
 git clone https://github.com/megha653/Cashwise-AI.git
-
 cd Cashwise-AI/CashwiseAI
-
 ```
 
-
-
-Create a virtual environment:
-
-
+### 2. Create a Virtual Environment
 
 ```powershell
-
 py -3.10 -m venv .venv
-
-.\\.venv\\Scripts\\Activate.ps1
-
 ```
 
+### 3. Install Dependencies
 
-
-Install dependencies:
-
-
-
-```bash
-
-python -m pip install -r requirements.txt
-
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-
-
-\## LLM Configuration
-
-
+### 4. Configure the LLM
 
 Create a `.env` file using `.env.example` as a template.
 
-
-
 ```env
-
-OPENAI\_API\_KEY=your\_groq\_api\_key
-
-OPENAI\_BASE\_URL=https://api.groq.com/openai/v1
-
-OPENAI\_MODEL=openai/gpt-oss-120b
-
+OPENAI_API_KEY=your_groq_api_key
+OPENAI_BASE_URL=https://api.groq.com/openai/v1
+OPENAI_MODEL=openai/gpt-oss-120b
 ```
 
+API credentials must never be committed to GitHub.
 
+### 5. Test the LLM Connection
 
-Never commit API credentials to version control.
-
-
-
-Test the connection:
-
-
-
-```bash
-
-python test\_llm.py
-
+```powershell
+.\.venv\Scripts\python.exe test_llm.py
 ```
 
+### 6. Run the Application
 
-
-Run the application:
-
-
-
-```bash
-
-python -m streamlit run app.py
-
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
+Open `http://localhost:8501` in your browser.
 
-
-\## Project Structure
-
-
+## Project Structure
 
 ```text
-
-CashwiseAI/
-
-├── app.py
-
-├── ai.py
-
-├── engine.py
-
-├── evaluation.py
-
-├── knowledge.txt
-
-├── mcp\_server.py
-
-├── test\_engine.py
-
-├── test\_llm.py
-
-├── requirements.txt
-
-├── .env.example
-
-└── .gitignore
-
+Cashwise-AI/
+├── README.md
+├── .gitignore
+└── CashwiseAI/
+    ├── app.py
+    ├── ai.py
+    ├── engine.py
+    ├── evaluation.py
+    ├── knowledge.txt
+    ├── mcp_server.py
+    ├── test_engine.py
+    ├── test_llm.py
+    ├── requirements.txt
+    ├── .env.example
+    └── .gitignore
 ```
 
+## Security and Data Privacy
 
+- Uses synthetic business transaction data.
+- Stores API credentials in environment variables.
+- Excludes credentials and local databases from version control.
+- Maintains deterministic financial decision-making.
+- Includes structured claim validation and audit logging.
+- Requires human oversight for potential credit offers.
 
-\## Limitations
+## Limitations
 
+- Forecasts are estimates, not guaranteed financial outcomes.
+- The application uses synthetic data rather than live banking transactions.
+- Retrieved policies are prototype guidelines, not official banking regulations.
+- Structured validation does not verify every statement in generated explanations.
+- Semantic retrieval availability depends on the local embedding model and dependencies.
+- MCP server implementation is included, but end-to-end integration remains future work.
+- Not intended for actual lending or credit approval.
 
+## Future Enhancements
 
-\- Uses synthetic business transaction data.
+- Expanded GenAI evaluation across multiple financial scenarios.
+- End-to-end MCP integration.
+- Enhanced hallucination detection and numerical validation.
+- Advanced cash-flow forecasting and uncertainty estimation.
+- Improved financial reporting and dashboard design.
 
-\- Forecasts are estimates, not guaranteed outcomes.
+## Author
 
-\- Retrieved policies are prototype rules, not official
-
-&#x20; banking regulations.
-
-\- Structured validation does not verify every statement
-
-&#x20; in generated explanations.
-
-\- MCP server code is included, but end-to-end agent
-
-&#x20; integration remains future work.
-
-\- Not intended for actual lending or credit approval.
-
-
-
-\## Future Improvements
-
-
-
-\- Expanded GenAI evaluation dataset.
-
-\- End-to-end MCP integration.
-
-\- Enhanced numerical and semantic validation.
-
-\- Advanced forecasting and uncertainty estimation.
-
-\- Improved financial dashboard and reporting.
-
-
-
-\## Author
-
-
-
-\*\*Megha Banerjee\*\*
-
-
+**Megha Banerjee**
 
 Cybersecurity | Generative AI | Machine Learning
 
+[GitHub](https://github.com/megha653) | [LinkedIn](https://www.linkedin.com/in/megha-banerjee-bb580a39b/)
 
+---
 
-GitHub: https://github.com/megha653
-
-
-
+*Developed as an independent financial technology and responsible AI research prototype.*
