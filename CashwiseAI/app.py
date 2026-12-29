@@ -11,31 +11,41 @@ from dotenv import load_dotenv
 from engine import forecast, initialize
 from evaluation import self_check
 
-# -----------------------------------------
-# CONFIGURATION
-# -----------------------------------------
+from ui import (
+    apply_theme,
+    render_header,
+    style_chart,
+    render_footer
+)
+
+
+# =========================================
+# APPLICATION CONFIGURATION
+# =========================================
 
 ROOT = Path(__file__).resolve().parent
 
 load_dotenv(ROOT / ".env", override=True)
 
 st.set_page_config(
-    page_title="Cashwise | Business Intelligence",
+    page_title="Cashwise AI | Financial Intelligence",
     page_icon="📊",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-st.title("cashwise.")
+apply_theme()
+render_header()
 
-st.caption(
-    "BUSINESS CASH INTELLIGENCE / "
-    "Synthetic research prototype"
-)
 
+# =========================================
+# SECURITY UTILITIES
+# =========================================
 
 def safe_error(error):
 
     message = str(error)
+
     key = os.getenv("OPENAI_API_KEY", "")
 
     if key:
@@ -47,100 +57,154 @@ def safe_error(error):
         message
     )
 
+    message = re.sub(
+        r"Bearer\s+\S+",
+        "Bearer [REDACTED]",
+        message,
+        flags=re.I
+    )
+
     return f"{type(error).__name__}: {message}"
 
 
-# -----------------------------------------
-# INITIALIZE DATA
-# -----------------------------------------
+def currency(value):
+
+    return f"₹{value:,.0f}"
+
+
+# =========================================
+# INITIALIZE DATABASE
+# =========================================
 
 @st.cache_data
 def setup():
+
     return initialize()
 
 
 setup()
 
 
-# -----------------------------------------
+# =========================================
 # SIDEBAR
-# -----------------------------------------
+# =========================================
 
 with st.sidebar:
 
-    st.header("Scenario controls")
+    st.markdown("### Scenario controls")
+
+    st.caption(
+        "Configure your business financial scenario."
+    )
 
     business = st.selectbox(
-        "Business",
+        "Business type",
         ["Cafe", "Retail", "Studio"]
     )
 
+    st.divider()
+
+    st.markdown("#### Available capital")
+
     balance = st.number_input(
         "Opening cash (INR)",
-        0, 10000000, 200000,
+        min_value=0,
+        max_value=10000000,
+        value=200000,
         step=1000
     )
 
+    st.markdown("#### Scheduled obligations")
+
     salary = st.number_input(
-        "Salary",
-        0, 10000000, 70000,
+        "Employee salaries",
+        0,
+        10000000,
+        70000,
         step=1000
     )
 
     gst = st.number_input(
         "GST reserve",
-        0, 10000000, 25000,
+        0,
+        10000000,
+        25000,
         step=1000
     )
 
     vendor = st.number_input(
-        "Vendor dues",
-        0, 10000000, 45000,
+        "Vendor payments",
+        0,
+        10000000,
+        45000,
         step=1000
     )
 
     rent = st.number_input(
         "Rent",
-        0, 10000000, 20000,
+        0,
+        10000000,
+        20000,
         step=1000
     )
 
+    st.divider()
+
+    st.markdown("#### Financial simulation")
+
     purchase = st.number_input(
         "Planned purchase (day 1)",
-        0, 10000000, 0,
+        0,
+        10000000,
+        0,
         step=1000
     )
 
     reserve = st.number_input(
         "Minimum cash buffer",
-        0, 10000000, 20000,
+        0,
+        10000000,
+        20000,
         step=1000
     )
 
     stress = st.slider(
         "Income decline scenario (%)",
-        0, 100, 0
+        0,
+        100,
+        0
     )
 
     history = st.slider(
         "Historical days available",
-        30, 240, 240
+        30,
+        240,
+        240
     )
 
     st.divider()
 
+    st.markdown("#### About this workspace")
+
     st.caption(
-        "All business data is synthetic. "
-        "This application does not approve credit."
+        "Synthetic business data. "
+        "Predictive analytics and responsible "
+        "financial marketing."
+    )
+
+    st.caption(
+        "This prototype does not approve credit "
+        "or execute financial transactions."
     )
 
 
-# -----------------------------------------
+# =========================================
 # FORECAST ENGINE
-# -----------------------------------------
+# =========================================
 
 @st.cache_data
 def compute(*args):
+
     return forecast(*args)
 
 
@@ -157,25 +221,39 @@ t, m = compute(
     history
 )
 
+
+# =========================================
+# INSUFFICIENT DATA CHECK
+# =========================================
+
 if m["decision"] == "INSUFFICIENT DATA":
 
     st.warning(
         "INSUFFICIENT DATA — " + m["reason"]
     )
 
+    st.caption(
+        "Increase the historical data available "
+        "using the sidebar controls."
+    )
+
+    render_footer()
+
     st.stop()
 
 
-# -----------------------------------------
-# AUTHORITATIVE FINANCIAL FACTS
-# -----------------------------------------
+# =========================================
+# AUTHORITATIVE SCENARIO FACTS
+# =========================================
 
 negative_days = t.loc[
-    t["cash"] < 0, "date"
+    t["cash"] < 0,
+    "date"
 ]
 
 stress_negative_days = t.loc[
-    t["stress_cash"] < 0, "date"
+    t["stress_cash"] < 0,
+    "date"
 ]
 
 m["purchase_amount"] = int(purchase)
@@ -206,58 +284,77 @@ m["business_type"] = business
 
 m["opening_balance"] = int(balance)
 
+m["day_one_cash"] = float(
+    t["cash"].iloc[0]
+)
 
-# -----------------------------------------
-# OVERVIEW METRICS
-# -----------------------------------------
+m["day_one_stress_cash"] = float(
+    t["stress_cash"].iloc[0]
+)
+
+
+# =========================================
+# FINANCIAL OVERVIEW
+# =========================================
+
+st.markdown("### Financial overview")
+
+st.caption(
+    f"{business} business scenario / "
+    "30-day financial outlook"
+)
 
 a, b, c = st.columns(3)
 
 a.metric(
-    "Uncommitted cash — no new sales",
-    f"₹{m['safe_to_spend']:,.0f}"
+    "Uncommitted cash",
+    currency(m["safe_to_spend"]),
+    help="Conservative estimate assuming no new sales."
 )
 
 b.metric(
     "Lowest projected cash",
-    f"₹{m['minimum_cash']:,.0f}"
+    currency(m["minimum_cash"])
 )
 
 c.metric(
     "Stress-case minimum",
-    f"₹{m['worst_minimum_cash']:,.0f}"
+    currency(m["worst_minimum_cash"])
 )
 
 st.caption(
     f"No-new-sales calculation: "
-    f"₹{balance:,} − ₹{m['committed']:,} "
-    f"scheduled obligations and purchase "
-    f"(floored at zero). "
-    f"Excludes daily operating costs. "
-    f"After reserving buffer: "
+    f"₹{balance:,} minus "
+    f"₹{m['committed']:,} in scheduled "
+    f"obligations and planned purchases, "
+    f"floored at zero. "
+    f"After reserving the minimum buffer: "
     f"₹{m['after_buffer']:,.0f}. "
-    f"Forecast includes estimated sales "
-    f"and operating expenses."
+    "This conservative estimate excludes "
+    "daily operating costs and incoming sales."
 )
 
 if m["decision"] == "WITHHOLD":
 
-    st.warning(
-        "CASH GAP / BUFFER RISK — "
-        "Withhold marketing. "
+    st.error(
+        "WITHHOLD MARKETING — "
         + m["reason"]
     )
 
 else:
 
     st.info(
-        m["decision"] + " — " + m["reason"]
+        m["decision"]
+        + " — "
+        + m["reason"]
     )
 
+st.divider()
 
-# -----------------------------------------
-# TABS
-# -----------------------------------------
+
+# =========================================
+# APPLICATION NAVIGATION
+# =========================================
 
 overview, assistant, evaluation = st.tabs(
     [
@@ -274,81 +371,241 @@ overview, assistant, evaluation = st.tabs(
 
 with overview:
 
+    st.markdown("### Cash-flow intelligence")
+
+    st.caption(
+        "Projected financial position under "
+        "selected and stressed income conditions."
+    )
+
+    # -------------------------------------
+    # FORECAST CHART
+    # -------------------------------------
+
     fig = go.Figure()
 
-    for col, name in [
-        ("cash", "Selected forecast"),
-        (
-            "stress_cash",
-            "Additional 30% sales decline"
+    fig.add_scatter(
+        x=t["date"],
+        y=t["cash"],
+        name="Selected forecast",
+        mode="lines",
+        line=dict(
+            color="#34D399",
+            width=3
         )
-    ]:
-
-        fig.add_scatter(
-            x=t.date,
-            y=t[col],
-            name=name,
-            mode="lines"
-        )
-
-    events = t[t.event != ""]
+    )
 
     fig.add_scatter(
-        x=events.date,
-        y=events.cash,
-        text=events.event,
+        x=t["date"],
+        y=t["stress_cash"],
+        name="Additional 30% sales decline",
+        mode="lines",
+        line=dict(
+            color="#F59E0B",
+            width=2.5,
+            dash="dash"
+        )
+    )
+
+    # Scheduled payment markers
+
+    events = t[t["event"] != ""]
+
+    fig.add_scatter(
+        x=events["date"],
+        y=events["cash"],
+        text=events["event"],
         name="Scheduled payments",
         mode="markers+text",
         textposition="top center",
-        marker=dict(size=9)
+        textfont=dict(
+            color="#CBD5E1",
+            size=10
+        ),
+        marker=dict(
+            size=9,
+            color="#60A5FA",
+            line=dict(
+                color="#111B2D",
+                width=2
+            )
+        )
     )
+
+    # Minimum reserve line
 
     fig.add_hline(
         y=reserve,
         line_dash="dash",
-        annotation_text="Minimum buffer"
+        line_color="#94A3B8",
+        annotation_text="Minimum cash buffer",
+        annotation_font_color="#CBD5E1"
     )
+
+    # Negative cash threshold
 
     fig.add_hline(
         y=0,
         line_dash="dot",
-        annotation_text="Cash shortfall"
+        line_color="#EF4444",
+        annotation_text="Cash shortfall threshold",
+        annotation_font_color="#FCA5A5"
     )
 
     fig.update_layout(
         title="30-day cash trajectory",
-        yaxis_title="INR",
+        yaxis_title="Cash balance (INR)",
+        xaxis_title="Forecast date",
         hovermode="x unified"
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig),
+        use_container_width=True,
+        theme=None
     )
 
-    a, b = st.columns(2)
+    # -------------------------------------
+    # FORECAST SUMMARY
+    # -------------------------------------
+
+    st.markdown("### Forecast summary")
+
+    a, b, c = st.columns(3)
 
     a.metric(
         "30-day ending cash",
-        f"₹{m['ending_cash']:,.0f}"
+        currency(m["ending_cash"])
     )
 
     b.metric(
-        "First negative cash date",
+        "First negative date",
         m["first_negative_date"] or "None"
     )
 
-    st.subheader("Detailed forecast")
+    c.metric(
+        "After reserving buffer",
+        currency(m["after_buffer"])
+    )
+
+    st.divider()
+
+    # -------------------------------------
+    # FINANCIAL OBLIGATIONS
+    # -------------------------------------
+
+    st.markdown("### Scheduled obligations")
+
+    obligations = pd.DataFrame(
+        {
+            "Category": [
+                "Employee salaries",
+                "GST",
+                "Vendor payments",
+                "Rent",
+                "Planned purchase"
+            ],
+            "Amount": [
+                salary,
+                gst,
+                vendor,
+                rent,
+                purchase
+            ]
+        }
+    )
+
+    left, right = st.columns([1, 1])
+
+    with left:
+
+        obligation_chart = go.Figure(
+            data=[
+                go.Pie(
+                    labels=obligations["Category"],
+                    values=obligations["Amount"],
+                    hole=0.65,
+                    marker=dict(
+                        colors=[
+                            "#34D399",
+                            "#60A5FA",
+                            "#F59E0B",
+                            "#A78BFA",
+                            "#F87171"
+                        ]
+                    ),
+                    textinfo="percent"
+                )
+            ]
+        )
+
+        obligation_chart.update_layout(
+            template="plotly_dark",
+            paper_bgcolor="#111B2D",
+            plot_bgcolor="#111B2D",
+            font_color="#CBD5E1",
+            height=350,
+            margin=dict(
+                l=15,
+                r=15,
+                t=20,
+                b=20
+            ),
+            legend=dict(
+                orientation="h",
+                y=-0.1
+            )
+        )
+
+        st.plotly_chart(
+            obligation_chart,
+            use_container_width=True,
+            theme=None
+        )
+
+    with right:
+
+        st.dataframe(
+            obligations,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "Amount": st.column_config.NumberColumn(
+                    "Amount (INR)",
+                    format="₹ %.0f"
+                )
+            }
+        )
+
+        st.metric(
+            "Total scheduled obligations",
+            currency(obligations["Amount"].sum())
+        )
+
+    st.divider()
+
+    # -------------------------------------
+    # DETAILED FORECAST DATA
+    # -------------------------------------
+
+    st.markdown("### Detailed forecast")
+
+    st.caption(
+        "Inspect the calculated daily financial "
+        "trajectory and scheduled payment events."
+    )
 
     st.dataframe(
         t,
-        use_container_width=True
+        use_container_width=True,
+        hide_index=True
     )
 
     st.download_button(
-        "Export forecast",
-        t.to_csv(index=False),
-        "forecast.csv"
+        label="Download forecast CSV",
+        data=t.to_csv(index=False),
+        file_name="cashwise_forecast.csv",
+        mime="text/csv"
     )
 
 
@@ -358,29 +615,31 @@ with overview:
 
 with assistant:
 
-    st.subheader("Cashwise AI Copilot")
+    st.markdown("### Cashwise AI Copilot")
 
     st.caption(
         "Evidence-grounded financial explanations. "
-        "Financial calculations and marketing "
-        "decisions are controlled by the "
-        "forecasting engine."
+        "The deterministic engine controls financial "
+        "calculations and marketing decisions."
     )
 
     # -------------------------------------
-    # CONNECTION STATUS
+    # LLM CONNECTION STATUS
     # -------------------------------------
 
     api_key = os.getenv(
-        "OPENAI_API_KEY", ""
+        "OPENAI_API_KEY",
+        ""
     ).strip()
 
     model_name = os.getenv(
-        "OPENAI_MODEL", ""
+        "OPENAI_MODEL",
+        ""
     ).strip()
 
     base_url = os.getenv(
-        "OPENAI_BASE_URL", ""
+        "OPENAI_BASE_URL",
+        ""
     ).strip()
 
     a, b = st.columns(2)
@@ -397,7 +656,7 @@ with assistant:
 
     with b:
 
-        st.caption("Configured model")
+        st.caption("Configured language model")
 
         st.code(
             model_name or "Not configured"
@@ -417,13 +676,13 @@ with assistant:
 
             client = OpenAI(
                 api_key=api_key,
-                base_url=base_url,
+                base_url=base_url or None,
                 timeout=30,
                 max_retries=0
             )
 
             with st.spinner(
-                "Testing live connection..."
+                "Testing live model connection..."
             ):
 
                 response = (
@@ -449,33 +708,38 @@ with assistant:
     st.divider()
 
     # -------------------------------------
-    # CALCULATED EVIDENCE
+    # CALCULATED SCENARIO FACTS
     # -------------------------------------
 
-    st.subheader("Calculated scenario facts")
+    st.markdown("### Calculated scenario facts")
+
+    st.caption(
+        "Financial evidence calculated independently "
+        "of the language model."
+    )
 
     a, b, c = st.columns(3)
 
     a.metric(
         "Planned purchase",
-        f"₹{m['purchase_amount']:,.0f}"
+        currency(m["purchase_amount"])
     )
 
     b.metric(
         "Lowest projected cash",
-        f"₹{m['minimum_cash']:,.0f}"
+        currency(m["minimum_cash"])
     )
 
     c.metric(
         "Minimum cash buffer",
-        f"₹{m['reserve']:,.0f}"
+        currency(m["reserve"])
     )
 
     d, e, f = st.columns(3)
 
     d.metric(
         "Stress-case minimum",
-        f"₹{m['worst_minimum_cash']:,.0f}"
+        currency(m["worst_minimum_cash"])
     )
 
     e.metric(
@@ -490,21 +754,22 @@ with assistant:
 
     if m["decision"] == "WITHHOLD":
 
-        st.warning(
-            "WITHHOLD MARKETING — "
+        st.error(
+            "WITHHOLD COMMERCIAL CARD MARKETING — "
             + m["reason"]
         )
 
     else:
 
         st.info(
-            m["decision"] + " — " + m["reason"]
+            m["decision"]
+            + " — "
+            + m["reason"]
         )
 
     st.caption(
         "Authoritative engine decision. "
-        "AI explanations do not constitute "
-        "credit approval."
+        "AI explanations cannot approve credit."
     )
 
     st.divider()
@@ -513,19 +778,21 @@ with assistant:
     # QUESTION INPUT
     # -------------------------------------
 
-    st.subheader("Ask your financial copilot")
+    st.markdown("### Ask your financial copilot")
 
     q = st.text_area(
         "Ask about this scenario",
-        "Explain my current cash-flow "
-        "forecast and marketing decision.",
-        height=100
+        value=(
+            "Explain my current cash-flow "
+            "forecast and marketing decision."
+        ),
+        height=110
     )
 
     st.caption(
-        "Ask about cash shortages, planned "
-        "purchases, marketing decisions "
-        "or forecast uncertainty."
+        "Explore cash shortages, planned purchases, "
+        "commercial card marketing decisions and "
+        "forecast uncertainty."
     )
 
     if st.button(
@@ -545,20 +812,24 @@ with assistant:
 
                 from ai import run_agent
 
-                # Supply the question and calculated
-                # facts to the existing agent.
-
                 grounded_question = (
                     q
                     + "\n\n"
-                    + "Answer the actual question. "
-                    + "Correct false assumptions "
-                    + "using the calculated facts. "
-                    + "Do not recalculate or override "
-                    + "the engine decision. "
+                    + "Answer the user's actual question. "
+                    + "Correct any false assumptions. "
+                    + "Use only the calculated facts. "
+                    + "Do not invent or recalculate values. "
+                    + "Do not override the engine decision. "
                     + "Cite relevant policy IDs. "
+                    + "WITHHOLD refers to commercial card "
+                    + "marketing offers, not the business's "
+                    + "own marketing expenditure. "
                     + f"Planned purchase: INR {purchase}. "
-                    + f"Minimum cash buffer: INR {reserve}. "
+                    + f"Minimum buffer: INR {reserve}. "
+                    + f"Day-one cash: INR "
+                    + f"{m['day_one_cash']:.2f}. "
+                    + f"Lowest projected cash: INR "
+                    + f"{m['minimum_cash']:.2f}. "
                     + f"First negative date: "
                     + f"{m['first_negative_date']}. "
                     + f"Stress-case negative date: "
@@ -566,7 +837,8 @@ with assistant:
                 )
 
                 with st.spinner(
-                    "Retrieving policies and analyzing..."
+                    "Retrieving policies and "
+                    "analyzing financial evidence..."
                 ):
 
                     result = run_agent(
@@ -575,7 +847,8 @@ with assistant:
                     )
 
                 status = result.get(
-                    "status", "Unknown"
+                    "status",
+                    "Unknown"
                 )
 
                 if "offline" in status.lower():
@@ -597,17 +870,25 @@ with assistant:
                 if result.get("connection_error"):
 
                     st.error(
-                        result["connection_error"]
+                        safe_error(
+                            result["connection_error"]
+                        )
                     )
 
-                st.subheader("Copilot response")
+                # -------------------------
+                # COPILOT RESPONSE
+                # -------------------------
 
-                st.write(
-                    result.get(
-                        "answer",
-                        "No response returned."
+                st.markdown("### Copilot response")
+
+                with st.container(border=True):
+
+                    st.write(
+                        result.get(
+                            "answer",
+                            "No response returned."
+                        )
                     )
-                )
 
                 if result.get("errors"):
 
@@ -619,14 +900,14 @@ with assistant:
 
                             st.write(str(error))
 
-                # -----------------------------
-                # READABLE POLICY EVIDENCE
-                # -----------------------------
-
                 st.divider()
 
-                st.subheader(
-                    "Supporting policy evidence"
+                # -------------------------
+                # POLICY EVIDENCE CARDS
+                # -------------------------
+
+                st.markdown(
+                    "### Supporting policy evidence"
                 )
 
                 st.caption(
@@ -635,7 +916,8 @@ with assistant:
                 )
 
                 sources = result.get(
-                    "sources", []
+                    "sources",
+                    []
                 )
 
                 if not sources:
@@ -682,12 +964,23 @@ with assistant:
 
 with evaluation:
 
-    st.subheader("Forecast benchmark")
+    st.markdown("### Model evaluation")
+
+    st.caption(
+        "Forecast benchmarking, structured claim "
+        "validation and live Generative AI testing."
+    )
+
+    # -------------------------------------
+    # FORECAST BENCHMARK
+    # -------------------------------------
+
+    st.markdown("#### Forecast performance")
 
     st.caption(
         "Chronological 30-day holdout on synthetic "
-        "data. Baseline: mean of training period. "
-        "Lower MAE is better."
+        "data. Baseline: mean of the training period. "
+        "Lower MAE indicates better performance."
     )
 
     rows = pd.DataFrame(
@@ -706,45 +999,99 @@ with evaluation:
 
     st.dataframe(
         rows,
-        use_container_width=True
+        use_container_width=True,
+        hide_index=True
     )
 
-    st.bar_chart(
-        rows.set_index("Target")
+    benchmark_chart = go.Figure()
+
+    benchmark_chart.add_bar(
+        x=rows["Target"],
+        y=rows["Random forest MAE"],
+        name="Random Forest",
+        marker_color="#34D399"
+    )
+
+    benchmark_chart.add_bar(
+        x=rows["Target"],
+        y=rows["Baseline MAE"],
+        name="Historical mean baseline",
+        marker_color="#60A5FA"
+    )
+
+    benchmark_chart.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#111B2D",
+        plot_bgcolor="#111B2D",
+        font_color="#CBD5E1",
+        barmode="group",
+        title="Forecast error comparison",
+        yaxis_title="Mean Absolute Error (INR)",
+        height=400,
+        margin=dict(
+            l=30,
+            r=30,
+            t=65,
+            b=30
+        ),
+        legend=dict(
+            orientation="h",
+            y=1.05
+        )
+    )
+
+    benchmark_chart.update_yaxes(
+        gridcolor="#26364C"
+    )
+
+    st.plotly_chart(
+        benchmark_chart,
+        use_container_width=True,
+        theme=None
     )
 
     st.divider()
 
     # -------------------------------------
-    # VALIDATOR TESTS
+    # CLAIM VALIDATOR TESTS
     # -------------------------------------
 
-    st.subheader("Claim validator tests")
+    st.markdown("#### Claim validator tests")
+
+    st.caption(
+        "Deterministic tests using injected "
+        "financial claim errors."
+    )
+
+    validator_results = self_check(m)
 
     st.dataframe(
-        self_check(m),
+        validator_results,
         use_container_width=True
     )
 
     st.caption(
-        "Injected errors test the validator, "
-        "not the LLM."
+        "These injected-error tests evaluate "
+        "the validator, not the language model."
     )
 
     st.divider()
 
     # -------------------------------------
-    # LIVE LLM EVALUATION
+    # LIVE GENERATIVE AI EVALUATION
     # -------------------------------------
 
-    st.subheader("Live LLM evaluation")
+    st.markdown("#### Live LLM evaluation")
 
     st.caption(
         "Tests the consistency of generated "
         "structured financial claims."
     )
 
-    if st.button("Run live evaluation questions"):
+    if st.button(
+        "Run live evaluation questions",
+        type="primary"
+    ):
 
         try:
 
@@ -756,10 +1103,7 @@ with evaluation:
 
                 results = evaluate_live(m)
 
-            st.dataframe(
-                pd.DataFrame(results),
-                use_container_width=True
-            )
+            results_df = pd.DataFrame(results)
 
             completed = [
                 r for r in results
@@ -793,7 +1137,8 @@ with evaluation:
             if completed:
 
                 pass_rate = (
-                    len(passed) / len(completed)
+                    len(passed)
+                    / len(completed)
                 ) * 100
 
                 st.metric(
@@ -801,12 +1146,31 @@ with evaluation:
                     f"{pass_rate:.1f}%"
                 )
 
+                st.progress(
+                    pass_rate / 100
+                )
+
             else:
 
                 st.warning(
-                    "Live evaluation incomplete. "
+                    "No live responses evaluated. "
                     "Check the LLM connection."
                 )
+
+            st.markdown("##### Evaluation details")
+
+            st.dataframe(
+                results_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.download_button(
+                label="Download evaluation results",
+                data=results_df.to_csv(index=False),
+                file_name="cashwise_ai_evaluation.csv",
+                mime="text/csv"
+            )
 
         except Exception as error:
 
@@ -815,6 +1179,13 @@ with evaluation:
     st.caption(
         "Structured claim validation does not "
         "establish the factual accuracy of all "
-        "generated prose or real-world "
-        "financial suitability."
+        "generated prose, overall LLM accuracy "
+        "or real-world financial suitability."
     )
+
+
+# =========================================
+# APPLICATION FOOTER
+# =========================================
+
+render_footer()
